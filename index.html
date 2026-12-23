@@ -1,0 +1,69 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SafarSaathi</title>
+<style>
+body{margin:0;font-family:sans-serif;background:#f2f7f5;color:#17322b}
+header{background:#0f6b57;color:#fff;padding:16px;font-size:20px;font-weight:bold}
+header small{display:block;font-size:12px;font-weight:normal}
+main{padding:16px}
+.card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:13px;margin-top:8px}
+input,select,button{width:100%;box-sizing:border-box;padding:12px;margin-top:4px;font-size:16px;border:1px solid #bcd;border-radius:8px}
+button{background:#0f6b57;color:#fff;border:0;margin-top:12px}
+button.alt{background:#dcebe6;color:#17322b}
+</style></head><body>
+<header>SafarSaathi<small>Demo app: asli ticket book nahi hota</small></header>
+<main id="m"></main>
+<script>
+const stations=["New Delhi","Mumbai Central","Patna","Lucknow","Jaipur","Kolkata"];
+const trains=[["Demo Express","06:00",450],["Sample Superfast","14:30",620],["Test Mail","22:15",380]];
+const classes={"Sleeper":1,"AC 3 Tier":2.5,"AC 2 Tier":3.5};
+const m=document.getElementById('m'), $=id=>document.getElementById(id);
+let trip={};
+const esc=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const load=()=>{try{return JSON.parse(localStorage.getItem('tickets'))||[]}catch(e){return []}};
+const save=t=>localStorage.setItem('tickets',JSON.stringify(t));
+const opts=a=>a.map(x=>`<option>${x}</option>`).join('');
+const today=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+
+function home(){
+  m.innerHTML=`<div class="card"><label>Kahan se</label><select id="f">${opts(stations)}</select>
+  <label>Kahan tak</label><select id="t">${opts(stations)}</select>
+  <label>Tareekh</label><input type="date" id="d" min="${today()}" value="${today()}">
+  <label>Class</label><select id="c">${opts(Object.keys(classes))}</select>
+  <button onclick="search()">Train khojein</button>
+  <button class="alt" onclick="bookings()">Meri bookings</button></div>`;
+  $('t').selectedIndex=1;
+}
+function search(){
+  trip={from:$('f').value,to:$('t').value,date:$('d').value,cls:$('c').value};
+  if(trip.from===trip.to) return alert('Alag-alag station chunein');
+  if(!trip.date||trip.date<today()) return alert('Sahi tareekh chunein');
+  m.innerHTML=`<p>${trip.from} → ${trip.to}, ${trip.date}</p>`+trains.map((x,i)=>
+    `<div class="card"><b>${x[0]}</b><br>${x[1]} · ${trip.cls} · ₹${Math.round(x[2]*classes[trip.cls])}
+    <button onclick="passenger(${i})">Chunein</button></div>`).join('')+
+    `<button class="alt" onclick="home()">Wapas</button>`;
+}
+function passenger(i){
+  trip.train=trains[i][0];trip.fare=Math.round(trains[i][2]*classes[trip.cls]);
+  m.innerHTML=`<div class="card"><b>${trip.train}</b> · ₹${trip.fare}
+  <label>Yatri ka naam</label><input id="n"><label>Umar</label><input id="a" type="number">
+  <button onclick="book()">Demo booking karein</button>
+  <button class="alt" onclick="home()">Cancel</button></div>`;
+}
+function book(){
+  const name=$('n').value.trim(), age=+$('a').value;
+  if(!name||!Number.isInteger(age)||age<1||age>120) return alert('Naam aur sahi umar bharein');
+  save([...load(),{...trip,name,age,id:'DEMO'+Date.now().toString().slice(-6)}]);
+  bookings();
+}
+function bookings(){
+  const t=load();
+  m.innerHTML=(t.length?t.map((x,i)=>`<div class="card"><b>${x.id}</b> (demo)<br>${esc(x.name)}, ${x.age}<br>
+  ${x.train} · ${x.cls}<br>${x.from} → ${x.to}<br>${x.date} · ₹${x.fare}
+  <button class="alt" onclick="cancelT(${i})">Ticket cancel</button></div>`).join(''):'<p>Koi booking nahi.</p>')+
+  `<button onclick="home()">Home</button>`;
+}
+function cancelT(i){const t=load();t.splice(i,1);save(t);bookings();}
+home();
+</script></body></html>
